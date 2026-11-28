@@ -7,7 +7,8 @@
  *
  * Image handling:
  *   - EmDash media-library value: { id, src?, alt?, meta: { storageKey } }
- *     → resolve storageKey → /_emdash/api/media/file/<key>
+ *     → src: the image to show, original: the full file (src/lib/media-url.ts;
+ *       the media domain when MEDIA_PUBLIC_URL is set, else /_emdash/api/media/file/<key>)
  *   - Plain { src, alt }: use src directly (fallback for legacy / direct URLs)
  *
  * All data functions are async. Templates use: const svc = await getServices()
@@ -20,6 +21,7 @@ import {
   confidentialityPolicyHtml,
   cancellationPolicyHtml,
 } from "./policies";
+import { displayUrl, originalUrl } from "../lib/media-url";
 import type {
   Service,
   Resource,
@@ -51,7 +53,7 @@ export const published = <T extends { status?: string }>(items: T[]) =>
 
 // ── image helper ──────────────────────────────────────────────────────────────
 
-/** Resolve an EmDash image value to a plain { src, alt } for templates. */
+/** Resolve an EmDash image value to a plain { src, original, alt } for templates. */
 function resolveImage(
   img:
     | { src?: string; alt?: string; meta?: { storageKey?: string } }
@@ -62,7 +64,8 @@ function resolveImage(
   if (img.src) return { src: img.src, alt: img.alt ?? "" };
   if (img.meta?.storageKey)
     return {
-      src: `/_emdash/api/media/file/${img.meta.storageKey}`,
+      src: displayUrl(img.meta.storageKey),
+      original: originalUrl(img.meta.storageKey),
       alt: img.alt ?? "",
     };
   return null;
@@ -89,7 +92,7 @@ function mapTerms(raw: unknown): Record<string, Term[]> {
 }
 
 /**
- * The `links` repeater (link + label) — the CTA row on detail pages.
+ * The resource `links` repeater (link + label) — the CTA row on detail pages.
  * Only rows with a link are kept ("on the front end, only the one with link shows").
  */
 function mapLinks(raw: unknown): EntryLink[] {
@@ -117,7 +120,6 @@ export function mapService(entry: any) {
     format: d.format ?? null,
     notice: d.notice ?? null,
     booking_url: d.booking_url ?? null,
-    links: mapLinks(d.links),
     content: (d.content ?? []) as PortableText,
     terms: mapTerms(d.terms),
   } satisfies Service;

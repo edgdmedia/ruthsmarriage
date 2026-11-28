@@ -21,7 +21,7 @@ if (!resource || resource.status === "draft") {
 const seo = getSeoMeta({
 	title: resource.title,
 	description: resource.excerpt ? htmlToText(resource.excerpt) : null,
-	image: resource.featured_image?.src ?? null,
+	image: resource.featured_image?.original ?? resource.featured_image?.src ?? null,
 	siteTitle: settings.title,
 	siteUrl: settings.url,
 	path: `/resource/${resource.slug}`,
@@ -35,7 +35,7 @@ const jsonLd = {
 	"@type": isVideo ? "VideoObject" : "Article",
 	headline: resource.title,
 	description: resource.excerpt ? htmlToText(resource.excerpt) : undefined,
-	image: resource.featured_image?.src ? `${settings.url}${resource.featured_image.src}` : undefined,
+	image: seo.ogImage ?? undefined,
 	datePublished: resource.publishedAt ?? undefined,
 	author: { "@type": "Person", name: "Coach Ruth", url: settings.url },
 	publisher: {

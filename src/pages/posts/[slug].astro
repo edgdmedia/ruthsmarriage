@@ -20,7 +20,7 @@ if (!post || post.status === "draft") return Astro.rewrite("/404");
 const seo = getSeoMeta({
 	title: post.title,
 	description: htmlToText(post.excerpt) || null,
-	image: post.featured_image?.src ?? null,
+	image: post.featured_image?.original ?? post.featured_image?.src ?? null,
 	siteTitle: settings.title,
 	siteUrl: settings.url,
 	path: `/${post.slug}`,
@@ -32,7 +32,7 @@ const jsonLd = {
 	"@type": "BlogPosting",
 	headline: post.title,
 	description: htmlToText(post.excerpt) || undefined,
-	image: post.featured_image?.src ? `${settings.url}${post.featured_image.src}` : undefined,
+	image: seo.ogImage ?? undefined,
 	datePublished: post.publishedAt ?? undefined,
 	dateModified: post.publishedAt ?? undefined,
 	author: { "@type": "Person", name: "Coach Ruth", url: settings.url },

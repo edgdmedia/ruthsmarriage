@@ -29,7 +29,7 @@
     "@ruthsmarriage/cloudflare-purge": "link:./plugins/cloudflare-purge",
     "@ruthsmarriage/resend-email": "link:./plugins/resend-email",
     "astro": "^7.3.2",
-    "emdash": "^1.3.1",
+    "emdash": "^1.6.0",
     "react": "19.2.4",
     "react-dom": "19.2.4",
     "swiper": "^14.3.0"

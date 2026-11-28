@@ -3,7 +3,7 @@
 // middleware is the only thing that decides what the edge keeps.
 //
 //   public page 200  → public, max-age=300, s-maxage=2592000  (edge 30 d)
-//   public page 404  → public, max-age=60, s-maxage=60
+//   public page 404  → public, max-age=60, s-maxage=86400  (tagged, so a publish purges it)
 //   admin / API / signed-in editor / POST → private, no-store
 //   //_astro/*      → 1 y immutable (hashed build files)
 //   /assets/*       → 7 d (unhashed names: the file behind a URL can change)
@@ -18,7 +18,7 @@
 // (plugins/cloudflare-purge) asks Cloudflare to drop a group when its content
 // changes, so a publish is visible at the edge within seconds.
 import { defineMiddleware } from "astro:middleware";
-import { tagsForPath } from "./lib/cache-tags";
+import { keepsQueryString, notFoundTags, tagsForPath } from "./lib/cache-tags";
 
 // How long Cloudflare's edge cache keeps a public page, and how long a
 // browser may keep it. The edge copy is the point of the whole setup: the
@@ -28,9 +28,7 @@ import { tagsForPath } from "./lib/cache-tags";
 // stale article either, once the edge purge has run.
 const EDGE_MAX_AGE = 2_592_000; // 30 days
 const BROWSER_MAX_AGE = 300; // 5 minutes
-// A 404 is cached for a minute: crawlers probe thousands of URLs and every
-// one of them would otherwise be a render. A minute is short enough that a
-// page published at a probed URL appears almost immediately.
+// Browser lifetime of a 404 (the edge lifetime is NOT_FOUND_EDGE_MAX_AGE).
 const NOT_FOUND_MAX_AGE = 60;
 // Media keys are ULIDs: the file behind a key never changes.
 const MEDIA_MAX_AGE = 31_536_000; // 1 year
@@ -43,19 +41,18 @@ const BUILD_ASSET_MAX_AGE = 31_536_000;
 // week without a purge.
 const PUBLIC_ASSET_MAX_AGE = 604_800; // 7 days
 
+// A 404 stays at the edge for a day. Every 404 carries cache tags
+// (collectionsForPath, or notFoundTags for unknown paths), so a publish purges
+// it, and a page published at a probed URL still appears straight away.
+// Browsers keep it for a minute.
+const NOT_FOUND_EDGE_MAX_AGE = 86_400; // 1 day
+
 // The cache key is the full URL, so "/?utm_source=x" is a different cache entry
 // from "/" — a cache MISS, and a full render with all its reads, for every
-// unique query string a bot invents. Redirect those to the canonical URL: one
-// cheap 301, and the clean URL is a cache HIT for everyone after it.
-//
-// /search keeps its query string (that is the search), /_emdash/* is the
-// admin and its API. / and /page/* also keep theirs: index.astro and
-// page/[n].astro use "?s=" to rewrite into the search route before the
-// middleware can see the rewrite — every other path is canonised above.
-//
-// The root "/" is included with a separate term: "^\/(search|_emdash|page)""
-// would not match it.
-const KEEP_QUERY = /^(\/|\/(search|_emdash|page)($|\/))/;
+// unique query string a bot invents. A GET with a query string the page
+// doesn't use (keepsQueryString in src/lib/cache-tags.ts) gets one cheap 301
+// to the clean URL, which is a cache HIT for everyone after it. Only GET and
+// HEAD are redirected: a 301 would turn a form POST into a GET.
 
 // The admin, its API, anything a signed-in editor sees, and any POST result
 // (the Ask Coach form redirects here mid-submission): never cached, by the
@@ -117,7 +114,9 @@ function applyCacheHeaders(context: { url: URL; request: Request }, response: Re
 		return response;
 	}
 
-	const tags = tagsForPath(pathname);
+	const tags = response.status === 404 && tagsForPath(pathname).length === 0
+		? notFoundTags(pathname)
+		: tagsForPath(pathname);
 	if (tags.length === 0) {
 		response.headers.set("Cache-Control", "private, no-store");
 		response.headers.delete("Cache-Tag");
@@ -133,7 +132,7 @@ function applyCacheHeaders(context: { url: URL; request: Request }, response: Re
 			`public, max-age=${BROWSER_MAX_AGE}, s-maxage=${EDGE_MAX_AGE}`,
 		);
 	} else if (response.status === 404) {
-		response.headers.set("Cache-Control", `public, max-age=${NOT_FOUND_MAX_AGE}, s-maxage=${NOT_FOUND_MAX_AGE}`);
+		response.headers.set("Cache-Control", `public, max-age=${NOT_FOUND_MAX_AGE}, s-maxage=${NOT_FOUND_EDGE_MAX_AGE}`);
 	} else {
 		// A redirect is handled above; anything else (500, 503) must not stick.
 		response.headers.set("Cache-Control", "no-store");
@@ -143,7 +142,8 @@ function applyCacheHeaders(context: { url: URL; request: Request }, response: Re
 }
 
 export const onRequest = defineMiddleware(async (context, next) => {
-	if (context.url.search && !KEEP_QUERY.test(context.url.pathname)) {
+	const method = context.request.method;
+	if (context.url.search && (method === "GET" || method === "HEAD") && !keepsQueryString(context.url)) {
 		const target = new URL(context.url.pathname, context.url);
 		return new Response(null, {
 			status: 301,

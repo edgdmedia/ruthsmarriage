@@ -119,3 +119,32 @@ export function tagsForPath(pathname: string): string[] {
 	if (collections.length === 0) return [];
 	return [...collections, ...CHROME_TAGS, ALL_TAG];
 }
+
+/**
+ * The tags for a 404 on a path that tagsForPath() doesn't know: old WordPress
+ * URLs (/2019/05/slug/, /wp-content/…) and scanner probes. Before this, those
+ * 404s were `no-store`, so every probe was a render on the VPS.
+ *
+ * They carry every collection, so any publish purges them. A URL that later
+ * becomes a real page can't sit on a stale 404.
+ */
+export function notFoundTags(pathname: string): string[] {
+	if (PRIVATE_PATH.test(pathname)) return [];
+	return ["posts", "services", "resources", "testimonials", ...CHROME_TAGS, ALL_TAG];
+}
+
+/**
+ * Whether a request keeps its query string. Every other GET is 301'd to the
+ * clean path, so tracking tags (?utm_*, ?fbclid) don't each make a cache MISS
+ * and a render.
+ *
+ * /search uses its query, and /_emdash/* is the admin. / and /page/<n> only
+ * use "?s=" (index.astro and page/[n].astro rewrite it into the search).
+ * They keep a query that has "s" and drop anything else.
+ */
+export function keepsQueryString(url: URL): boolean {
+	const { pathname } = url;
+	if (/^\/(search|_emdash|_actions)(\/|$)/.test(pathname)) return true;
+	if (pathname === "/" || /^\/page(\/|$)/.test(pathname)) return url.searchParams.has("s");
+	return false;
+}
