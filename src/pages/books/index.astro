@@ -37,8 +37,9 @@ const seo = getSeoMeta({
 					image={resource.featured_image}
 					title={resource.title}
 					content={resource.content}
-					href={`/resource/${resource.slug}/`}
-					buttonLabel="Get the Book"
+					titleHref={`/resource/${resource.slug}/`}
+					href={resource.links.length === 1 ? resource.links[0].url : `/resource/${resource.slug}/`}
+					buttonLabel={(resource.links.length === 1 && resource.links[0].label) || "Get the Book"}
 				/>
 			))
 		}
