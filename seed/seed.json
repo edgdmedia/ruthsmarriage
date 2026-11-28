@@ -118,25 +118,6 @@
           "type": "url"
         },
         {
-          "slug": "links",
-          "label": "Links (Selar, Amazon, ...)",
-          "type": "repeater",
-          "validation": {
-            "subFields": [
-              {
-                "slug": "link",
-                "label": "Link",
-                "type": "url"
-              },
-              {
-                "slug": "label",
-                "label": "Label",
-                "type": "string"
-              }
-            ]
-          }
-        },
-        {
           "slug": "order",
           "label": "Order",
           "type": "number"
@@ -182,7 +163,7 @@
         },
         {
           "slug": "links",
-          "label": "Links (Selar, Amazon, ...)",
+          "label": "Links",
           "type": "repeater",
           "validation": {
             "subFields": [

@@ -23,11 +23,6 @@ const serviceEntry = {
 		format: "Virtual (Zoom)",
 		notice: "Booking notice",
 		booking_url: "https://selar.co/booking",
-		links: [
-			{ label: "Selar", link: "https://selar.co/x" },
-			{ label: "Empty", link: "" },
-			{ label: "No link field", link: null },
-		],
 		content: [{ _type: "block", style: "normal", children: [{ _type: "span", text: "Hello" }] }],
 		terms: fixtureTerms,
 	},
@@ -43,7 +38,11 @@ const resourceEntry = {
 		title: "52 Rules of Dating and Relationships",
 		featured_image: { src: "https://example.com/a.png", alt: "a" },
 		badge_label: "Learn More",
-		links: [{ label: "Selar (ebook)", link: "https://selar.co/4486h3" }],
+		links: [
+			{ label: "Selar (ebook)", link: "https://selar.co/4486h3" },
+			{ label: "Empty", link: "" },
+			{ label: "No link field", link: null },
+		],
 		video_url: null,
 		excerpt: null,
 		content: [],
@@ -65,20 +64,19 @@ describe("EmDash mappers", () => {
 		expect(s.booking_url).toBe("https://selar.co/booking");
 		expect(s.publishedAt).toBe("2025-01-02T03:04:05.000Z");
 		// Media-library values resolve to the media file route.
-		expect(s.featured_image).toEqual({ src: "/_emdash/api/media/file/cover.png", alt: "cover" });
+		expect(s.featured_image).toEqual({
+			src: "/_emdash/api/media/file/cover.png",
+			original: "/_emdash/api/media/file/cover.png",
+			alt: "cover",
+		});
 		expect(s.terms?.service_type).toEqual([{ slug: "married", label: "Married" }]);
-	});
-
-	it("keeps only links that have a link", () => {
-		const s = mapService(serviceEntry) as Service;
-		expect(s.links).toEqual([{ label: "Selar", url: "https://selar.co/x" }]);
 	});
 
 	it("maps a resource entry to the template Resource", () => {
 		const r = mapResource(resourceEntry) as Resource;
 		expect(r.slug).toBe("52-rules-of-dating-and-relationships");
 		expect(r.badge_label).toBe("Learn More");
-		// The links repeater reads `link`, not the old CTA `url`.
+		// The `links` repeater; rows without a link are dropped.
 		expect(r.links).toEqual([{ label: "Selar (ebook)", url: "https://selar.co/4486h3" }]);
 		expect(r.terms?.resource_type).toEqual([{ slug: "book", label: "Book" }]);
 		expect(r.featured_image).toEqual({ src: "https://example.com/a.png", alt: "a" });

@@ -2,6 +2,8 @@
 // reproduces the small subset the site actually used: title, description,
 // canonical URL and og:image.
 
+import { absoluteUrl } from "./media-url";
+
 export interface SeoInput {
 	title: string;
 	description?: string | null;
@@ -26,6 +28,6 @@ export function getSeoMeta({
 		ogTitle: fullTitle,
 		description: description ?? null,
 		canonical,
-		ogImage: image ? `${siteUrl}${image}` : null,
+		ogImage: image ? absoluteUrl(image, siteUrl) : null,
 	};
 }

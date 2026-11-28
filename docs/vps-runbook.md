@@ -254,9 +254,6 @@ PUBLIC_TURNSTILE_SITE_KEY=<the widget site key from Cloudflare>
 sudo grep -c 'EMDASH_ENCRYPTION_KEY=..' /etc/ruthsmarriage.env
 sudo grep -c 'S3_ACCESS_KEY_ID=..' /etc/ruthsmarriage.env
 ```
-
-Both must print 1.
-
 ---
 
 ## 6. The service

@@ -36,6 +36,8 @@ interface Props {
 	format?: string | null;
 	content?: PT | null;
 	href: string;
+	/** Title link; defaults to `href`. */
+	titleHref?: string;
 	buttonLabel: string;
 }
 
@@ -48,6 +50,7 @@ const {
 	format,
 	content,
 	href,
+	titleHref = href,
 	buttonLabel,
 } = Astro.props;
 
@@ -86,7 +89,7 @@ const linkTitle = kind !== "service";
 						</div>
 						<div class="listing-row__text">
 							<h2 class="listing-row__title">
-								{linkTitle ? <a href={href}>{title}</a> : title}
+								{linkTitle ? <a href={titleHref}>{title}</a> : title}
 							</h2>
 							{audienceLabel && (
 								<p class="listing-row__audience">{audienceLabel}</p>
@@ -106,7 +109,7 @@ const linkTitle = kind !== "service";
 					<>
 						<div class="listing-row__text">
 							<h2 class="listing-row__title">
-								{linkTitle ? <a href={href}>{title}</a> : title}
+								{linkTitle ? <a href={titleHref}>{title}</a> : title}
 							</h2>
 							{audienceLabel && (
 								<p class="listing-row__audience">{audienceLabel}</p>

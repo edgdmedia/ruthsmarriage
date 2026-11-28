@@ -2,6 +2,8 @@
 
 export interface MediaRef {
 	src: string;
+	/** The full-size file, for og:image and JSON-LD; absent for images added by URL. */
+	original?: string;
 	alt: string;
 	width?: number;
 	height?: number;
@@ -59,7 +61,6 @@ export interface Service extends BaseEntry {
 	format: string | null;
 	notice: string | null;
 	booking_url: string | null;
-	links: EntryLink[];
 	content: PortableText;
 }
 
